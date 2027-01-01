@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IAMS — International Asset Mapping System</title>
+  <title>IAMS — Terminal Global de Ativos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 </head>
@@ -13,19 +16,60 @@
       <h1>IAMS</h1>
       <p>International Asset Mapping System — Global Turnaround & Recovery Radar</p>
     </div>
+
+    <div class="fx-ticker" id="fx-ticker">
+      <div class="fx-item">
+        <span class="fx-label">USD/BRL</span>
+        <strong id="usd-price">...</strong>
+        <span id="usd-var" class="fx-var"></span>
+      </div>
+      <div class="fx-item">
+        <span class="fx-label">EUR/BRL</span>
+        <strong id="eur-price">...</strong>
+        <span id="eur-var" class="fx-var"></span>
+      </div>
+    </div>
+
     <div class="meta-info" id="meta-info">Carregando dados...</div>
   </header>
 
   <main class="container">
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Universo Monitorado</span>
+        <strong class="kpi-value" id="kpi-total">—</strong>
+      </div>
+      <div class="kpi-card highlight-green">
+        <span class="kpi-label">🔥 Primeiro Pico</span>
+        <strong class="kpi-value" id="kpi-picos">—</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Países Ativos</span>
+        <strong class="kpi-value" id="kpi-paises">—</strong>
+      </div>
+      <div class="kpi-card highlight-blue">
+        <span class="kpi-label">Status do Radar</span>
+        <strong class="kpi-value kpi-live"><span class="pulse-dot"></span> Online</strong>
+      </div>
+    </section>
+
+    <section class="ranking-tabs">
+      <button class="tab-btn active" data-mode="GLOBAL">🌐 Ranking Global</button>
+      <button class="tab-btn" data-mode="PAIS">🏳️ Ranking por País</button>
+      <button class="tab-btn" data-mode="COMPRAS">🔥 Top Compras (Primeiro Pico)</button>
+    </section>
+
     <section class="filters">
       <input type="text" id="search-input" placeholder="Buscar ticker ou empresa..." />
       <select id="filter-pais">
         <option value="TODOS">Todos os países</option>
       </select>
-      <select id="filter-corretora">
-        <option value="TODOS">Todas as corretoras</option>
-        <option value="Inter/Nubank">Inter/Nubank</option>
-        <option value="IBKR / Global">IBKR / Global</option>
+      <select id="sort-by">
+        <option value="SCORE">Ordenar: Score Geral (Recomendadas)</option>
+        <option value="TENDENCIA">Ordenar: Tendência / Crescimento (3M)</option>
+        <option value="VALOR">Ordenar: Valor / Desconto (Queda 2A)</option>
+        <option value="VOLUME">Ordenar: Volume (Gatilho)</option>
+        <option value="PRECO_ASC">Ordenar: Menor Preço</option>
       </select>
       <select id="filter-status">
         <option value="TODOS">Todos os status</option>
@@ -40,16 +84,18 @@
         <table>
           <thead>
             <tr>
+              <th>#</th>
               <th>Ticker</th>
               <th>País</th>
               <th>Preço</th>
               <th>Queda 2A</th>
               <th>3M</th>
+              <th>Score</th>
               <th>Status</th>
             </tr>
           </thead>
           <tbody id="assets-tbody">
-            <tr><td colspan="6" class="empty">Aguardando data/dados.json...</td></tr>
+            <tr><td colspan="8" class="empty">Aguardando data/dados.json...</td></tr>
           </tbody>
         </table>
       </div>
@@ -67,8 +113,18 @@
             <button data-period="2A" class="active">2A</button>
           </div>
         </div>
-        <div id="chart-container"></div>
+
+        <div class="chart-wrapper">
+          <div id="chart-container"></div>
+          <div id="chart-tooltip" class="chart-tooltip"></div>
+        </div>
+
         <div class="asset-metrics" id="asset-metrics"></div>
+
+        <div class="thesis-card" id="thesis-card">
+          <h3>🧠 Análise Técnica & Tese de Compra</h3>
+          <div id="thesis-content">Selecione um ativo para ver a análise detalhada.</div>
+        </div>
       </div>
     </section>
   </main>
