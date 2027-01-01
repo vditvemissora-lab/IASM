@@ -1,25 +1,43 @@
 let chartInstance = null;
 let priceSeries = null;
+let ma20Series = null;
 let volumeSeries = null;
 let currentHistory = [];
+let volumeByTime = {};
 
 function initChart() {
   const container = document.getElementById("chart-container");
+  const tooltip = document.getElementById("chart-tooltip");
   if (!container || chartInstance) return;
 
   chartInstance = LightweightCharts.createChart(container, {
     width: container.clientWidth,
-    height: 340,
+    height: 360,
     layout: {
-      background: { color: "#131a26" },
-      textColor: "#8b9bb4"
+      background: { color: "#0b1120" },
+      textColor: "#94a3b8"
     },
     grid: {
-      vertLines: { color: "#1e293b" },
-      horzLines: { color: "#1e293b" }
+      vertLines: { color: "rgba(148, 163, 184, 0.08)" },
+      horzLines: { color: "rgba(148, 163, 184, 0.08)" }
     },
-    rightPriceScale: { borderColor: "#233044" },
-    timeScale: { borderColor: "#233044" }
+    crosshair: {
+      mode: LightweightCharts.CrosshairMode.Normal,
+      vertLine: {
+        color: "#3b82f6",
+        width: 1,
+        style: LightweightCharts.LineStyle.Dashed,
+        labelBackgroundColor: "#3b82f6"
+      },
+      horzLine: {
+        color: "#3b82f6",
+        width: 1,
+        style: LightweightCharts.LineStyle.Dashed,
+        labelBackgroundColor: "#3b82f6"
+      }
+    },
+    rightPriceScale: { borderColor: "rgba(148, 163, 184, 0.14)" },
+    timeScale: { borderColor: "rgba(148, 163, 184, 0.14)", timeVisible: true }
   });
 
   priceSeries = chartInstance.addAreaSeries({
@@ -29,13 +47,57 @@ function initChart() {
     lineWidth: 2
   });
 
+  ma20Series = chartInstance.addLineSeries({
+    color: "#f59e0b",
+    lineWidth: 1.5,
+    priceLineVisible: false,
+    lastValueVisible: false
+  });
+
   volumeSeries = chartInstance.addHistogramSeries({
     priceFormat: { type: "volume" },
     priceScaleId: ""
   });
 
   volumeSeries.priceScale().applyOptions({
-    scaleMargins: { top: 0.8, bottom: 0 }
+    scaleMargins: { top: 0.82, bottom: 0 }
+  });
+
+  chartInstance.subscribeCrosshairMove(param => {
+    if (
+      !param.point ||
+      !param.time ||
+      param.point.x < 0 ||
+      param.point.x > container.clientWidth ||
+      param.point.y < 0 ||
+      param.point.y > container.clientHeight
+    ) {
+      tooltip.style.display = "none";
+      return;
+    }
+
+    const priceData = param.seriesData.get(priceSeries);
+    if (!priceData) {
+      tooltip.style.display = "none";
+      return;
+    }
+
+    const maData = param.seriesData.get(ma20Series);
+    const vol = volumeByTime[param.time] || 0;
+    const dateStr = formatDateBR(param.time);
+
+    tooltip.innerHTML = `
+      <div class="tt-date">${dateStr}</div>
+      <div class="tt-price">${priceData.value.toFixed(2)}</div>
+      ${maData ? `<div style="color:#f59e0b">MA20: ${maData.value.toFixed(2)}</div>` : ""}
+      <div style="color:#94a3b8">Vol: ${vol.toLocaleString("pt-BR")}</div>
+    `;
+
+    tooltip.style.display = "block";
+    const left = Math.min(param.point.x + 15, container.clientWidth - 160);
+    const top = Math.max(param.point.y - 75, 10);
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${top}px`;
   });
 
   window.addEventListener("resize", () => {
@@ -43,6 +105,26 @@ function initChart() {
       chartInstance.applyOptions({ width: container.clientWidth });
     }
   });
+}
+
+function formatDateBR(time) {
+  if (typeof time === "string" && time.includes("-")) {
+    const [y, m, d] = time.split("-");
+    return `${d}/${m}/${y}`;
+  }
+  return String(time);
+}
+
+function calcMA(data, period = 20) {
+  const result = [];
+  for (let i = period - 1; i < data.length; i++) {
+    let sum = 0;
+    for (let j = i - period + 1; j <= i; j++) {
+      sum += data[j].value;
+    }
+    result.push({ time: data[i].time, value: Number((sum / period).toFixed(2)) });
+  }
+  return result;
 }
 
 function sliceByPeriod(history, period) {
@@ -57,12 +139,16 @@ function renderAssetChart(asset, period = "2A") {
   currentHistory = asset.historico || [];
   const sliced = sliceByPeriod(currentHistory, period);
 
+  volumeByTime = {};
+  sliced.forEach(d => { volumeByTime[d.time] = d.volume || 0; });
+
   priceSeries.setData(sliced.map(d => ({ time: d.time, value: d.value })));
+  ma20Series.setData(calcMA(sliced, 20));
   volumeSeries.setData(
     sliced.map(d => ({
       time: d.time,
       value: d.volume,
-      color: "rgba(139, 155, 180, 0.3)"
+      color: "rgba(148, 163, 184, 0.25)"
     }))
   );
 
