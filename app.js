@@ -234,7 +234,6 @@ async function loadData(manual = false) {
   }
 }
 
-// Alternância de Tema (Slate Escuro / Claro)
 function applyTheme(theme) {
   document.documentElement.setAttribute("data-theme", theme);
   localStorage.setItem(THEME_KEY, theme);
@@ -249,7 +248,6 @@ document.getElementById("btn-theme").addEventListener("click", () => {
   applyTheme(current === "dark" ? "light" : "dark");
 });
 
-// Rail Navigation (Global / Países / Top Compras)
 document.querySelectorAll(".rail-nav .rail-btn").forEach(btn => {
   btn.addEventListener("click", () => {
     document.querySelectorAll(".rail-nav .rail-btn").forEach(b => b.classList.remove("active"));
@@ -272,7 +270,6 @@ document.querySelectorAll(".rail-nav .rail-btn").forEach(btn => {
   });
 });
 
-// Filtros & Período
 document.getElementById("search-input").addEventListener("input", applyFilters);
 document.getElementById("filter-pais").addEventListener("change", () => { selectedAsset = null; applyFilters(); });
 document.getElementById("sort-by").addEventListener("change", () => { selectedAsset = null; applyFilters(); });
@@ -289,7 +286,6 @@ document.querySelectorAll(".period-buttons button").forEach(btn => {
 
 document.getElementById("btn-refresh").addEventListener("click", () => loadData(true));
 
-// Command Palette (Ctrl + K)
 const cmdOverlay = document.getElementById("cmd-overlay");
 const cmdInput = document.getElementById("cmd-input");
 const cmdResults = document.getElementById("cmd-results");
@@ -343,7 +339,6 @@ document.addEventListener("keydown", e => {
   }
 });
 
-// Relógio BRT no rodapé
 function updateClock() {
   document.getElementById("clock-brt").textContent =
     new Date().toLocaleTimeString("pt-BR", { timeZone: "America/Sao_Paulo" }) + " BRT";
@@ -351,7 +346,6 @@ function updateClock() {
 updateClock();
 setInterval(updateClock, 1000);
 
-// Câmbio USD/EUR ao vivo (AwesomeAPI)
 async function loadFXRates() {
   try {
     const resp = await fetch("https://economia.awesomeapi.com.br/last/USD-BRL,EUR-BRL");
