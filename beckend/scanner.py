@@ -11,12 +11,11 @@ import yfinance as yf
 OUTPUT_PATH = "data/dados.json"
 PERIOD = "2y"
 INTERVAL = "1d"
-BATCH_SIZE = 200          # Lotes maiores = muito mais rápido
-MAX_ATIVOS_VARREDURA = 600 # Limite seguro para rodar em 2-3 min no GitHub Actions
-MIN_DRAWDOWN_PCT = -20.0   # Filtra ativos que caíram pelo menos 20% do topo de 2 anos
-MAX_ENRICH_INFO = 80       # Máximo de consultas individuais .info (evita rate limit)
+BATCH_SIZE = 200
+MAX_ATIVOS_VARREDURA = 600
+MIN_DRAWDOWN_PCT = -20.0
+MAX_ENRICH_INFO = 80
 
-# Universo base de alta liquidez (EUA, Globais/ADRs e B3)
 TICKERS_BASE = [
     # --- B3 (Brasil - Inter/Nubank) ---
     "PETR4.SA", "VALE3.SA", "ITUB4.SA", "BBDC4.SA", "BBAS3.SA", "WEGE3.SA",
@@ -90,7 +89,6 @@ def analyze_dataframe(ticker, df):
 
         status = classify_status(preco_atual, ma20, ma50, vol_ratio)
 
-        # Histórico reduzido (últimos 252 pregões) para manter o JSON leve e rápido no site
         hist_df = pd.DataFrame({"Close": close, "Volume": volume}).tail(252)
         historico = [
             {
@@ -126,7 +124,6 @@ def analyze_dataframe(ticker, df):
 
 
 def enrich_country_and_sector(ativos):
-    """Consulta .info apenas para os ativos PRIMEIRO PICO (limite seguro)."""
     picos = [a for a in ativos if a["status"] == "PRIMEIRO PICO"][:MAX_ENRICH_INFO]
     print(f"Enriquecendo {len(picos)} ativos PRIMEIRO PICO...")
 
@@ -140,7 +137,7 @@ def enrich_country_and_sector(ativos):
                 asset["pais"] = info["country"]
             if info.get("sector"):
                 asset["categoria"] = info["sector"]
-            time.sleep(0.05)  # Pequena pausa para evitar bloqueio
+            time.sleep(0.05)
         except Exception:
             continue
 
@@ -189,8 +186,6 @@ def main():
                 continue
 
     enrich_country_and_sector(ativos)
-
-    # Ordena priorizando PRIMEIRO PICO e maior queda
     ativos.sort(key=lambda x: (0 if x["status"] == "PRIMEIRO PICO" else 1, x["drawdown_2y"]))
 
     paises = sorted(list({a["pais"] for a in ativos}))
