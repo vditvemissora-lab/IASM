@@ -1,133 +1,189 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IAMS — Terminal Global de Ativos</title>
+  <title>IAMS — Institutional Asset Terminal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div>
-      <h1>IAMS</h1>
-      <p>International Asset Mapping System — Global Turnaround & Recovery Radar</p>
-    </div>
+  <div class="app-shell">
+    <!-- Sidebar Lateral (Icon Rail) -->
+    <aside class="sidebar">
+      <div class="brand-mark" title="IAMS Terminal">IA</div>
 
-    <div class="fx-ticker" id="fx-ticker">
-      <div class="fx-item">
-        <span class="fx-label">USD/BRL</span>
-        <strong id="usd-price">...</strong>
-        <span id="usd-var" class="fx-var"></span>
-      </div>
-      <div class="fx-item">
-        <span class="fx-label">EUR/BRL</span>
-        <strong id="eur-price">...</strong>
-        <span id="eur-var" class="fx-var"></span>
-      </div>
-    </div>
+      <nav class="rail-nav">
+        <button class="rail-btn active" data-mode="GLOBAL" title="Ranking Global">
+          <span>🌐</span>
+          <small>Global</small>
+        </button>
+        <button class="rail-btn" data-mode="PAIS" title="Ranking por País">
+          <span>🏳️</span>
+          <small>Países</small>
+        </button>
+        <button class="rail-btn" data-mode="COMPRAS" title="Top Compras (Primeiro Pico)">
+          <span>⚡</span>
+          <small>Picos</small>
+        </button>
+      </nav>
 
-    <div class="meta-info" id="meta-info">Carregando dados...</div>
-  </header>
-
-  <main class="container">
-    <section class="kpi-grid">
-      <div class="kpi-card">
-        <span class="kpi-label">Universo Monitorado</span>
-        <strong class="kpi-value" id="kpi-total">—</strong>
+      <div class="rail-bottom">
+        <button id="btn-cmd" class="rail-btn" title="Busca Rápida (Ctrl + K)">
+          <span>⌘</span>
+          <small>Buscar</small>
+        </button>
+        <button id="btn-theme" class="rail-btn" title="Alternar Modo Claro / Escuro">
+          <span id="theme-icon">☀️</span>
+          <small id="theme-label">Claro</small>
+        </button>
       </div>
-      <div class="kpi-card highlight-green">
-        <span class="kpi-label">🔥 Primeiro Pico</span>
-        <strong class="kpi-value" id="kpi-picos">—</strong>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Países Ativos</span>
-        <strong class="kpi-value" id="kpi-paises">—</strong>
-      </div>
-      <div class="kpi-card highlight-blue">
-        <span class="kpi-label">Status do Radar</span>
-        <strong class="kpi-value kpi-live"><span class="pulse-dot"></span> Online</strong>
-      </div>
-    </section>
+    </aside>
 
-    <section class="ranking-tabs">
-      <button class="tab-btn active" data-mode="GLOBAL">🌐 Ranking Global</button>
-      <button class="tab-btn" data-mode="PAIS">🏳️ Ranking por País</button>
-      <button class="tab-btn" data-mode="COMPRAS">🔥 Top Compras (Primeiro Pico)</button>
-    </section>
-
-    <section class="filters">
-      <input type="text" id="search-input" placeholder="Buscar ticker ou empresa..." />
-      <select id="filter-pais">
-        <option value="TODOS">Todos os países</option>
-      </select>
-      <select id="sort-by">
-        <option value="SCORE">Ordenar: Score Geral (Recomendadas)</option>
-        <option value="TENDENCIA">Ordenar: Tendência / Crescimento (3M)</option>
-        <option value="VALOR">Ordenar: Valor / Desconto (Queda 2A)</option>
-        <option value="VOLUME">Ordenar: Volume (Gatilho)</option>
-        <option value="PRECO_ASC">Ordenar: Menor Preço</option>
-      </select>
-      <select id="filter-status">
-        <option value="TODOS">Todos os status</option>
-        <option value="PRIMEIRO PICO">PRIMEIRO PICO</option>
-        <option value="LATERAL">LATERAL</option>
-        <option value="CAINDO">CAINDO</option>
-      </select>
-    </section>
-
-    <section class="workspace">
-      <div class="table-card">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Ticker</th>
-              <th>País</th>
-              <th>Preço</th>
-              <th>Queda 2A</th>
-              <th>3M</th>
-              <th>Score</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody id="assets-tbody">
-            <tr><td colspan="8" class="empty">Aguardando data/dados.json...</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="chart-card">
-        <div class="chart-header">
-          <div>
-            <h2 id="chart-title">Selecione um ativo</h2>
-            <p id="chart-subtitle">Clique em qualquer linha da tabela para abrir o gráfico</p>
-          </div>
-          <div class="period-buttons">
-            <button data-period="3M">3M</button>
-            <button data-period="5M">5M</button>
-            <button data-period="1A">1A</button>
-            <button data-period="2A" class="active">2A</button>
+    <!-- Área Principal -->
+    <div class="main-area">
+      <!-- Barra Superior Institucional -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1>IAMS <span class="version-tag">TERMINAL</span></h1>
+          <div class="topbar-kpis">
+            <div class="mini-kpi"><span>Ativos</span><strong id="kpi-total" class="mono">—</strong></div>
+            <div class="mini-kpi"><span>1º Pico</span><strong id="kpi-picos" class="mono pos">—</strong></div>
+            <div class="mini-kpi"><span>Países</span><strong id="kpi-paises" class="mono">—</strong></div>
           </div>
         </div>
 
-        <div class="chart-wrapper">
-          <div id="chart-container"></div>
-          <div id="chart-tooltip" class="chart-tooltip"></div>
-        </div>
+        <button id="cmd-trigger" class="cmd-trigger" title="Abrir busca rápida">
+          <span>Pesquisar ticker ou empresa...</span>
+          <kbd>Ctrl K</kbd>
+        </button>
 
-        <div class="asset-metrics" id="asset-metrics"></div>
+        <div class="topbar-right">
+          <div class="fx-strip">
+            <div class="fx-item">
+              <span class="fx-label">USD</span>
+              <strong id="usd-price" class="mono">...</strong>
+              <span id="usd-var" class="fx-var mono"></span>
+            </div>
+            <div class="fx-divider"></div>
+            <div class="fx-item">
+              <span class="fx-label">EUR</span>
+              <strong id="eur-price" class="mono">...</strong>
+              <span id="eur-var" class="fx-var mono"></span>
+            </div>
+          </div>
 
-        <div class="thesis-card" id="thesis-card">
-          <h3>🧠 Análise Técnica & Tese de Compra</h3>
-          <div id="thesis-content">Selecione um ativo para ver a análise detalhada.</div>
+          <button id="btn-refresh" class="btn-sync" title="Atualizar dados sem recarregar a página">
+            <span class="sync-icon">↻</span>
+          </button>
         </div>
+      </header>
+
+      <!-- Workspace Dividido (Scroll Independente) -->
+      <main class="workspace">
+        <!-- Coluna Esquerda: Filtros + Tabela com Sparklines -->
+        <section class="pane pane-list">
+          <div class="pane-toolbar">
+            <input type="text" id="search-input" placeholder="Filtrar na lista..." />
+            <select id="filter-pais">
+              <option value="TODOS">Todos os países</option>
+            </select>
+            <select id="sort-by">
+              <option value="SCORE">Score IASM</option>
+              <option value="TENDENCIA">Tendência 3M</option>
+              <option value="VALOR">Desconto 2A</option>
+              <option value="VOLUME">Volume</option>
+              <option value="PRECO_ASC">Menor Preço</option>
+            </select>
+            <select id="filter-status">
+              <option value="TODOS">Todos status</option>
+              <option value="PRIMEIRO PICO">1º PICO</option>
+              <option value="LATERAL">LATERAL</option>
+              <option value="CAINDO">CAINDO</option>
+            </select>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Ativo</th>
+                  <th>País</th>
+                  <th class="num">Preço</th>
+                  <th class="num">Queda 2A</th>
+                  <th class="num">3M</th>
+                  <th>Curva</th>
+                  <th class="num">Score</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="assets-tbody">
+                <tr><td colspan="9" class="empty">Aguardando data/dados.json...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Coluna Direita: Gráfico + Métricas + Tese -->
+        <section class="pane pane-detail">
+          <div class="detail-header">
+            <div>
+              <h2 id="chart-title">Selecione um ativo</h2>
+              <p id="chart-subtitle">Clique em qualquer linha ou aperte Ctrl + K</p>
+            </div>
+            <div class="period-buttons">
+              <button data-period="3M">3M</button>
+              <button data-period="5M">5M</button>
+              <button data-period="1A">1A</button>
+              <button data-period="2A" class="active">2A</button>
+            </div>
+          </div>
+
+          <div class="chart-wrapper">
+            <div id="chart-container"></div>
+            <div id="chart-tooltip" class="chart-tooltip"></div>
+          </div>
+
+          <div class="asset-metrics" id="asset-metrics"></div>
+
+          <div class="thesis-card" id="thesis-card">
+            <div class="thesis-head">
+              <h3>Análise Técnica & Tese de Compra</h3>
+              <span id="thesis-badge" class="thesis-verdict watch">AGUARDANDO</span>
+            </div>
+            <div id="thesis-content">Selecione um ativo para carregar o diagnóstico completo.</div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Barra de Status Discreta (Rodapé estilo Terminal) -->
+      <footer class="statusbar">
+        <div class="status-left">
+          <span class="status-dot"></span>
+          <span id="meta-info">Inicializando...</span>
+        </div>
+        <div class="status-right mono">
+          <span id="clock-brt">--:--:-- BRT</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Command Palette (Ctrl + K) -->
+  <div id="cmd-overlay" class="cmd-overlay hidden">
+    <div class="cmd-modal">
+      <div class="cmd-input-wrap">
+        <span class="cmd-icon">⌘</span>
+        <input type="text" id="cmd-input" placeholder="Digite ticker, empresa ou país..." autocomplete="off" />
+        <kbd>ESC</kbd>
       </div>
-    </section>
-  </main>
+      <ul id="cmd-results" class="cmd-results"></ul>
+    </div>
+  </div>
 
   <script src="chart.js"></script>
   <script src="app.js"></script>
