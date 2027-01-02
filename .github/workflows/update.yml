@@ -2,9 +2,13 @@ name: Atualizar IASM
 
 on:
   schedule:
-    # Roda todo dia às 22:00 (horário de Brasília ≈ 01:00 UTC)
-    - cron: "0 1 * * *"
-  workflow_dispatch: # Permite rodar manualmente pelo botão "Run workflow"
+    # Roda a cada 10 minutos, de segunda a sexta, entre 12h e 21h UTC (09h às 18h50 BRT)
+    - cron: "*/10 12-21 * * 1-5"
+  workflow_dispatch:
+
+concurrency:
+  group: iasm-scanner
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -12,29 +16,26 @@ permissions:
 jobs:
   scan:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Baixar repositório
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Configurar Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
-      - name: Instalar dependências
-        run: pip install -r beckend/requirements.txt
+      - name: Install dependencies
+        run: |
+          pip install --quiet pandas yfinance
 
-      - name: Mapear universo global
-        run: python beckend/build_universe.py
+      - name: Run scanner
+        run: |
+          python beckend/scanner.py
 
-      - name: Rodar scanner de ativos
-        run: python beckend/scanner.py
-
-      - name: Salvar dados atualizados no repositório
+      - name: Commit and push data/dados.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add beckend/tickers.json data/dados.json
-          git diff --staged --quiet || git commit -m "Atualização automática IASM"
-          git push
+          git add data/dados.json
+          git diff --staged --quiet || (git commit -m "chore: update market data" && git push)
