@@ -5,45 +5,48 @@ let volumeSeries = null;
 let currentHistory = [];
 let volumeByTime = {};
 
+function getChartColors() {
+  const styles = getComputedStyle(document.documentElement);
+  return {
+    bg: styles.getPropertyValue("--chart-bg").trim() || "#121620",
+    grid: styles.getPropertyValue("--chart-grid").trim() || "rgba(255,255,255,0.05)",
+    text: styles.getPropertyValue("--chart-text").trim() || "#94a3b8",
+    accent: styles.getPropertyValue("--accent").trim() || "#6366f1",
+    border: styles.getPropertyValue("--border").trim() || "rgba(255,255,255,0.08)"
+  };
+}
+
 function initChart() {
   const container = document.getElementById("chart-container");
   const tooltip = document.getElementById("chart-tooltip");
   if (!container || chartInstance) return;
 
+  const c = getChartColors();
+
   chartInstance = LightweightCharts.createChart(container, {
     width: container.clientWidth,
-    height: 360,
+    height: 300,
     layout: {
-      background: { color: "#0b1120" },
-      textColor: "#94a3b8"
+      background: { color: c.bg },
+      textColor: c.text
     },
     grid: {
-      vertLines: { color: "rgba(148, 163, 184, 0.08)" },
-      horzLines: { color: "rgba(148, 163, 184, 0.08)" }
+      vertLines: { color: c.grid },
+      horzLines: { color: c.grid }
     },
     crosshair: {
       mode: LightweightCharts.CrosshairMode.Normal,
-      vertLine: {
-        color: "#3b82f6",
-        width: 1,
-        style: LightweightCharts.LineStyle.Dashed,
-        labelBackgroundColor: "#3b82f6"
-      },
-      horzLine: {
-        color: "#3b82f6",
-        width: 1,
-        style: LightweightCharts.LineStyle.Dashed,
-        labelBackgroundColor: "#3b82f6"
-      }
+      vertLine: { color: c.accent, width: 1, style: LightweightCharts.LineStyle.Dashed, labelBackgroundColor: c.accent },
+      horzLine: { color: c.accent, width: 1, style: LightweightCharts.LineStyle.Dashed, labelBackgroundColor: c.accent }
     },
-    rightPriceScale: { borderColor: "rgba(148, 163, 184, 0.14)" },
-    timeScale: { borderColor: "rgba(148, 163, 184, 0.14)", timeVisible: true }
+    rightPriceScale: { borderColor: c.border },
+    timeScale: { borderColor: c.border, timeVisible: true }
   });
 
   priceSeries = chartInstance.addAreaSeries({
-    lineColor: "#3b82f6",
-    topColor: "rgba(59, 130, 246, 0.35)",
-    bottomColor: "rgba(59, 130, 246, 0.02)",
+    lineColor: c.accent,
+    topColor: "rgba(99, 102, 241, 0.28)",
+    bottomColor: "rgba(99, 102, 241, 0.01)",
     lineWidth: 2
   });
 
@@ -84,18 +87,17 @@ function initChart() {
 
     const maData = param.seriesData.get(ma20Series);
     const vol = volumeByTime[param.time] || 0;
-    const dateStr = formatDateBR(param.time);
 
     tooltip.innerHTML = `
-      <div class="tt-date">${dateStr}</div>
+      <div class="tt-date">${formatDateBR(param.time)}</div>
       <div class="tt-price">${priceData.value.toFixed(2)}</div>
       ${maData ? `<div style="color:#f59e0b">MA20: ${maData.value.toFixed(2)}</div>` : ""}
-      <div style="color:#94a3b8">Vol: ${vol.toLocaleString("pt-BR")}</div>
+      <div style="color:var(--text-muted)">Vol: ${vol.toLocaleString("pt-BR")}</div>
     `;
 
     tooltip.style.display = "block";
-    const left = Math.min(param.point.x + 15, container.clientWidth - 160);
-    const top = Math.max(param.point.y - 75, 10);
+    const left = Math.min(param.point.x + 14, container.clientWidth - 150);
+    const top = Math.max(param.point.y - 70, 10);
     tooltip.style.left = `${left}px`;
     tooltip.style.top = `${top}px`;
   });
@@ -105,6 +107,18 @@ function initChart() {
       chartInstance.applyOptions({ width: container.clientWidth });
     }
   });
+}
+
+function updateChartTheme() {
+  if (!chartInstance) return;
+  const c = getChartColors();
+  chartInstance.applyOptions({
+    layout: { background: { color: c.bg }, textColor: c.text },
+    grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+    rightPriceScale: { borderColor: c.border },
+    timeScale: { borderColor: c.border }
+  });
+  priceSeries.applyOptions({ lineColor: c.accent });
 }
 
 function formatDateBR(time) {
@@ -119,9 +133,7 @@ function calcMA(data, period = 20) {
   const result = [];
   for (let i = period - 1; i < data.length; i++) {
     let sum = 0;
-    for (let j = i - period + 1; j <= i; j++) {
-      sum += data[j].value;
-    }
+    for (let j = i - period + 1; j <= i; j++) sum += data[j].value;
     result.push({ time: data[i].time, value: Number((sum / period).toFixed(2)) });
   }
   return result;
@@ -130,8 +142,7 @@ function calcMA(data, period = 20) {
 function sliceByPeriod(history, period) {
   if (!history || history.length === 0) return [];
   const mapDays = { "3M": 63, "5M": 105, "1A": 252, "2A": history.length };
-  const count = mapDays[period] || history.length;
-  return history.slice(-count);
+  return history.slice(-(mapDays[period] || history.length));
 }
 
 function renderAssetChart(asset, period = "2A") {
